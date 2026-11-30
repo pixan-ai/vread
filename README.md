@@ -161,3 +161,7 @@ Experimental landing page animations at `/labV1` and `/labV2`:
 
 - **labV1:** Canvas particle morph — "vread.me" text dissolves into a living audio waveform, then reforms. 6-second loop. Pure canvas + requestAnimationFrame.
 - **labV2:** Word-by-word consumption — a sample paragraph fades word by word as waveform bars grow below. Natural pacing based on word length and punctuation.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
