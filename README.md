@@ -12,7 +12,7 @@ Input → Extract text → Split into chunks → Claude makes it speakable → E
 
 The user provides a URL (webpage, PDF, or Google Doc) or uploads a PDF file. The server extracts the text, splits it into ~2000-character chunks at sentence boundaries, and processes up to 3 chunks in parallel. Each chunk goes through two stages:
 
-1. **Claude Sonnet 4** rewrites the text for natural narration — converting tables to descriptions, bullets to prose, numbers to words, and varying sentence structure for rhythm.
+1. **Claude** (Sonnet 5.5 by default) rewrites the text for natural narration — converting tables to descriptions, bullets to prose, numbers to words, and varying sentence structure for rhythm.
 2. **ElevenLabs Turbo v2.5** generates Spanish speech from the processed text.
 
 Audio chunks stream to the browser via SSE as they're ready. The user starts listening as soon as the first chunk arrives, while remaining chunks process in the background.
@@ -48,12 +48,12 @@ vread/
 | Language | TypeScript |
 | Styling | Tailwind CSS 4 |
 | Font | Inter (via next/font/google) |
-| Text processing | Claude Sonnet 4 (via fetch, no SDK) |
+| Text processing | Claude, Sonnet 5.5 by default (via fetch, no SDK) |
 | Speech synthesis | ElevenLabs Turbo v2.5 (via fetch, no SDK) |
 | PDF extraction | pdf-parse |
 | Web extraction | @mozilla/readability + jsdom |
 | Streaming | Server-Sent Events (SSE) |
-| Deploy | Railway |
+| Deploy | Vercel |
 | Package manager | npm |
 
 Zero AI SDKs. All external API calls use native `fetch`.
@@ -134,7 +134,9 @@ Monochrome black and white. Inter font. Mobile-first with 44px minimum touch tar
 ANTHROPIC_API_KEY=       # Required
 ELEVENLABS_API_KEY=      # Required
 ELEVENLABS_VOICE_ID=     # Optional (defaults to x5IDPSl4ZUbhosMmVFTk)
-PORT=3000                # Optional (defaults to 3000)
+CLAUDE_MODEL=            # Optional (defaults to claude-sonnet-5-5)
+CLAUDE_EFFORT=           # Optional (low by default)
+MAX_CHARS=               # Optional (20000 by default)
 ```
 
 ## Development
@@ -146,14 +148,9 @@ npm run dev
 
 ## Deploy
 
-Deployed on [Railway](https://railway.com) (no Vercel — Railway has no API route timeout limits).
-
-```bash
-npm install -g @railway/cli
-railway login
-railway up
-railway domain
-```
+Deployed on [Vercel](https://vercel.com) from `master`. The conversion route runs up to 300 s
+(`maxDuration`), so a conversion reads at most `MAX_CHARS` characters and says so. The API keys
+are set in the Vercel project, never in the repository.
 
 ## Lab pages
 

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 vread.me — converts documents (URLs, PDFs, Google Docs) into spoken Spanish audio using multi-voice narration. Users paste a link or upload a PDF, the server extracts text, Claude annotates it with voice roles, ElevenLabs generates speech per role, and audio streams back via SSE.
 
-**Live:** [vread.me](https://vread.me). Deployed on **Railway** (not Vercel — Railway has no API route timeout limits).
+**Live:** [vread.me](https://vread.me). Deployed on **Vercel** (moved from Railway, which cost too much for an always-on container). A Vercel function stops at 300 s (`maxDuration`), so a conversion reads at most `MAX_CHARS` characters (20,000 by default) and tells the listener.
 
 ## Commands
 
@@ -16,7 +16,7 @@ npm run build    # Production build (also validates TypeScript)
 npm run start    # Start production server
 ```
 
-No test suite. No configured linter (Next.js 15.5 deprecated built-in lint).
+`npm test` checks the model, effort and length settings of the conversion route (no network, no API keys). No configured linter (Next.js 15.5 deprecated built-in lint).
 
 ## Environment Variables
 
@@ -25,7 +25,15 @@ ANTHROPIC_API_KEY=         # Required
 ELEVENLABS_API_KEY=        # Required
 ELEVENLABS_VOICE_ID=       # Optional (defaults to x5IDPSl4ZUbhosMmVFTk)
 ELEVENLABS_ALT_VOICE_ID=   # Optional (used for "quote" voice role, defaults to main voice)
+CLAUDE_MODEL=              # Optional (defaults to claude-sonnet-5-5; any current Claude model)
+CLAUDE_EFFORT=             # Optional (low by default; low, medium, high, xhigh or max)
+MAX_CHARS=                 # Optional (20000 by default: what fits in Vercel's 300 s)
 ```
+
+The request to Claude sends no thinking setting and no temperature: both are
+model-specific and current models reject the wrong ones with a 400. It sends
+`output_config.effort`, which every current model accepts. The old hard-coded
+`claude-sonnet-4-20250514` was retired on 2026-06-15 and broke every conversion.
 
 ## Architecture
 
@@ -72,12 +80,12 @@ The `AudioEngine` class in `app/read/page.tsx` uses `AudioContext` and `AudioBuf
 | Language | TypeScript |
 | Styling | Tailwind CSS 4 |
 | Font | Inter (via next/font/google) |
-| Text processing | Claude Sonnet 4 (streaming, via fetch) |
+| Text processing | Claude (`CLAUDE_MODEL`, Sonnet 5.5 by default; streaming, via fetch) |
 | Speech synthesis | ElevenLabs Turbo v2.5 (multi-voice, via fetch) |
 | PDF extraction | pdf-parse |
 | Web extraction | @mozilla/readability + jsdom |
 | Streaming | Server-Sent Events (SSE) |
-| Deploy | Railway |
+| Deploy | Vercel |
 
 ## Design
 
