@@ -12,9 +12,22 @@ import { getVoice, type VoiceRole } from "@/lib/voices";
 
 export const maxDuration = 300;
 
+// The model and how much it thinks are set in the environment (Vercel), not in
+// code, so a new model needs no deploy of new code. The request sends no thinking
+// setting: those differ per model (between_tools exists only on Sonnet 5.5,
+// disabled is a 400 there). Effort is the one control every current model accepts.
+const MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5-5";
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+const EFFORT = EFFORTS.includes(process.env.CLAUDE_EFFORT ?? "") ? process.env.CLAUDE_EFFORT : "low";
+
+// On Vercel the function stops at maxDuration, so a conversion reads at most this
+// many characters (about ten chunks, four batches) and tells the listener.
+const MAX_CHARS = Number(process.env.MAX_CHARS) || 20_000;
+
+// Sonnet 5.5 list prices; an estimate shown to the listener, not a bill.
 const COST_RATES = {
-  claudeInput: 3 / 1_000_000,
-  claudeOutput: 15 / 1_000_000,
+  claudeInput: 2 / 1_000_000,
+  claudeOutput: 10 / 1_000_000,
   elevenlabsChar: 0.30 / 1000,
 };
 
@@ -87,8 +100,10 @@ async function callClaude(
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 8192,
+        model: MODEL,
+        // Covers the rewritten chunk plus whatever the model thinks first.
+        max_tokens: 10_000,
+        output_config: { effort: EFFORT },
         stream: true,
         system: SYSTEM_PROMPT,
         messages: [{ role: "user", content: text }],
@@ -255,8 +270,21 @@ export async function POST(req: NextRequest) {
         trace.info("pipeline.start");
         send({ type: "status", message: "Extracting text...", progress: 5 });
 
-        const text = await trace.measure("extract", () => extractText(req, signal));
+        let text = await trace.measure("extract", () => extractText(req, signal));
         if (!text.trim()) throw new Error("Could not extract text from document");
+
+        if (text.length > MAX_CHARS) {
+          // Cut at the last sentence end inside the limit, so the audio doesn't stop mid-sentence.
+          const cut = text.slice(0, MAX_CHARS);
+          const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"));
+          text = end > MAX_CHARS / 2 ? cut.slice(0, end + 1) : cut;
+          trace.info("text.truncated", { chars: text.length, limit: MAX_CHARS });
+          send({
+            type: "status",
+            message: `Long document. Reading the first ${MAX_CHARS.toLocaleString("en-US")} characters.`,
+            progress: 12,
+          });
+        }
 
         send({ type: "status", message: "Text extracted. Preparing audio...", progress: 15 });
 
