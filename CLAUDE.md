@@ -23,6 +23,7 @@ npm run start    # Start production server
 ```
 ANTHROPIC_API_KEY=         # Required
 ELEVENLABS_API_KEY=        # Required
+ACCESS_KEYS=               # Required: one key per person, "name:key,name:key" (16+ chars); none = nobody gets in
 ELEVENLABS_VOICE_ID=       # Optional (defaults to x5IDPSl4ZUbhosMmVFTk)
 ELEVENLABS_ALT_VOICE_ID=   # Optional (used for "quote" voice role, defaults to main voice)
 CLAUDE_MODEL=              # Optional (defaults to claude-sonnet-5-5; any current Claude model)
@@ -37,7 +38,7 @@ model-specific and current models reject the wrong ones with a 400. It sends
 
 ## Architecture
 
-Single Next.js 15 (App Router) app. No database, no auth, no microservices. Zero AI SDKs — all external API calls use native `fetch`.
+Single Next.js 15 (App Router) app. No database, no accounts, no microservices. `/api/convert` and `/api/balance` require a personal access key in the `x-access-key` header (`lib/access.ts`, keys from `ACCESS_KEYS`); people ask alfredo@pixan.ai for one. Zero AI SDKs — all external API calls use native `fetch`.
 
 ### Pipeline (`app/api/convert/route.ts`)
 
@@ -55,6 +56,7 @@ Key design decisions:
 
 ### Key modules
 
+- `lib/access.ts` — `whoseKey()`: which person's key was given, compared timing-safe against every `ACCESS_KEYS` entry
 - `lib/extract.ts` — Text extraction: PDF (pdf-parse), Google Docs (export as txt), web pages (Readability + jsdom). Contains `splitIntoChunks`.
 - `lib/logger.ts` — Structured JSON logger with trace IDs and `measure()` for timing operations
 - `lib/queue.ts` — `Semaphore` class for API concurrency control. Global instances: `claudeLimit`, `elevenlabsLimit`

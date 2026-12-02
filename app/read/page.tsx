@@ -195,11 +195,13 @@ function fmtK(n: number): string {
 }
 
 const RATES = [1, 1.25, 1.5, 2] as const;
+const KEY_STORAGE = "vread-access-key";
 
 // --- Page ---
 
 export default function ReadPage() {
   const [url, setUrl] = useState("");
+  const [key, setKey] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState(0);
@@ -247,12 +249,21 @@ export default function ReadPage() {
   // Cleanup engine on unmount
   useEffect(() => () => engineRef.current?.destroy(), []);
 
-  // Fetch balance on mount
-  useEffect(() => {
-    fetch("/api/balance")
-      .then((r) => r.json())
+  // Each person has their own access key; it is kept in this browser once it works.
+  function loadBalance(k: string) {
+    fetch("/api/balance", { headers: { "x-access-key": k } })
+      .then((r) => (r.ok ? r.json() : null))
       .then(setBalance)
       .catch(() => {});
+  }
+
+  useEffect(() => {
+    let stored = "";
+    try {
+      stored = localStorage.getItem(KEY_STORAGE) || "";
+    } catch {}
+    setKey(stored);
+    if (stored) loadBalance(stored);
   }, []);
 
   // --- Conversion ---
@@ -278,11 +289,15 @@ export default function ReadPage() {
     try {
       const res = await fetch("/api/convert", {
         method: "POST",
-        headers,
+        headers: { ...headers, "x-access-key": key },
         body,
         signal: ctrl.signal,
       });
+      if (res.status === 401) throw new Error("Invalid access key. Ask alfredo@pixan.ai for one.");
       if (!res.ok || !res.body) throw new Error(`Server error: ${res.status}`);
+      try {
+        localStorage.setItem(KEY_STORAGE, key);
+      } catch {}
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -333,10 +348,7 @@ export default function ReadPage() {
               engine.setDone();
               setMessage("Done");
               setProgress(100);
-              fetch("/api/balance")
-                .then((r) => r.json())
-                .then(setBalance)
-                .catch(() => {});
+              loadBalance(key);
               break;
 
             case "error":
@@ -444,6 +456,19 @@ export default function ReadPage() {
       {/* Input */}
       <div className="space-y-3">
         <input
+          type="password"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          placeholder="Access key"
+          autoComplete="off"
+          className="w-full bg-neutral-900 border border-white/10 rounded-xl px-4 py-4 text-base placeholder:text-neutral-600 focus:outline-none focus:border-white/30 transition-colors"
+          disabled={status === "processing"}
+        />
+        <p className="text-xs text-neutral-500 px-1">
+          Each conversion spends real credit, so vread needs a personal access key. Ask{" "}
+          <a href="mailto:alfredo@pixan.ai" className="text-neutral-300">alfredo@pixan.ai</a> for one.
+        </p>
+        <input
           type="url"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
@@ -456,7 +481,7 @@ export default function ReadPage() {
         <div className="flex gap-3">
           <button
             onClick={submit}
-            disabled={!url.trim() || status === "processing"}
+            disabled={!url.trim() || !key.trim() || status === "processing"}
             className="flex-1 bg-white hover:bg-neutral-200 disabled:opacity-30 disabled:cursor-not-allowed text-neutral-950 font-medium py-4 rounded-xl text-base transition-colors active:scale-[0.98]"
           >
             {status === "processing" ? "Processing..." : "Convert to Audio"}

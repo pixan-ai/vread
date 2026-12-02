@@ -1,6 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { whoseKey } from "@/lib/access";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!whoseKey(req.headers.get("x-access-key"))) {
+    return NextResponse.json({ error: "Invalid access key" }, { status: 401 });
+  }
+
   const result: {
     elevenlabs: { used: number; limit: number; remaining: number } | null;
     anthropic: { status: string } | null;
