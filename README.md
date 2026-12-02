@@ -148,9 +148,20 @@ npm run dev
 
 ## Deploy
 
-Deployed on [Vercel](https://vercel.com) from `master`. The conversion route runs up to 300 s
-(`maxDuration`), so a conversion reads at most `MAX_CHARS` characters and says so. The API keys
-are set in the Vercel project, never in the repository.
+Deployed on [Vercel](https://vercel.com) (team pixan-team, project `vread`), with the domain
+`vread.me`; `www.vread.me` redirects to it. There is no `vercel.json`: Vercel detects Next.js.
+
+- **Branches.** Every push to `master` deploys to production. Other branches get preview deployments.
+- **Keys.** `ANTHROPIC_API_KEY` and `ELEVENLABS_API_KEY` are set only in the Vercel dashboard
+  (Project → Settings → Environment Variables), never in the repository or in a chat. After changing
+  a variable, Redeploy the latest deployment: a running deployment keeps the values it started with.
+- **Preview deployments have no keys** unless they are also added for the Preview environment, so a
+  conversion there fails with "not configured" or a 401.
+- **Time limit.** The conversion route runs up to 300 s (`maxDuration` in
+  `app/api/convert/route.ts`), so a conversion reads at most `MAX_CHARS` characters (20,000 by
+  default), cut at a sentence end, and tells the listener.
+- **Model.** `CLAUDE_MODEL` and `CLAUDE_EFFORT` change the model and how much it thinks without new
+  code; see Environment variables above.
 
 ## Lab pages
 

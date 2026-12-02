@@ -24,7 +24,7 @@ vread.me takes a URL or uploaded PDF, extracts the text content, processes it fo
 
 1. Text is extracted from the input source.
 2. Text is split into ~2000-character chunks at sentence boundaries.
-3. Each chunk is sent to Claude Sonnet 4, which rewrites it for spoken narration: converting tables to descriptions, bullets to prose, numbers to words, and adding natural rhythm.
+3. Each chunk is sent to Claude (Sonnet 5.5 by default, set with CLAUDE_MODEL), which rewrites it for spoken narration: converting tables to descriptions, bullets to prose, numbers to words, and adding natural rhythm.
 4. The processed text is sent to ElevenLabs Turbo v2.5 to generate MP3 audio.
 5. Audio chunks stream to the browser via Server-Sent Events (SSE) as they complete.
 6. Up to 3 chunks process in parallel for speed.
@@ -34,10 +34,10 @@ vread.me takes a URL or uploaded PDF, extracts the text content, processes it fo
 - Built with Next.js 15 (App Router), TypeScript, Tailwind CSS 4.
 - Single app, no microservices, no database, no authentication.
 - All external API calls (Claude, ElevenLabs) use native fetch — no SDKs.
-- Audio player uses sequential HTML5 Audio elements per chunk, with cross-chunk seeking.
+- Audio player uses the Web Audio API: each chunk is decoded and played back to back with no gaps, with play/pause, seeking across chunks, playback speed and MP3 download.
 - Monochrome black-and-white design with Inter font.
 - Mobile-first, iOS Safari compatible.
-- Deployed on Railway.
+- Deployed on Vercel. A conversion reads at most 20,000 characters (MAX_CHARS) so it finishes within the 300-second function limit.
 
 ## API
 

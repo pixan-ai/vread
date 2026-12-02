@@ -16,7 +16,7 @@ npm run build    # Production build (also validates TypeScript)
 npm run start    # Start production server
 ```
 
-`npm test` checks the model, effort and length settings of the conversion route (no network, no API keys). No configured linter (Next.js 15.5 deprecated built-in lint).
+`npm test` checks the model, effort and length settings of the conversion route and that the docs match the Vercel deploy (no network, no API keys). No configured linter (Next.js 15.5 deprecated built-in lint).
 
 ## Environment Variables
 
