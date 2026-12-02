@@ -9,6 +9,7 @@ import {
 import { createTrace, type Trace } from "@/lib/logger";
 import { claudeLimit, elevenlabsLimit } from "@/lib/queue";
 import { getVoice, type VoiceRole } from "@/lib/voices";
+import { whoseKey } from "@/lib/access";
 
 export const maxDuration = 300;
 
@@ -248,6 +249,9 @@ async function extractText(req: NextRequest, signal: AbortSignal): Promise<strin
 
 export async function POST(req: NextRequest) {
   const trace = createTrace();
+  const who = whoseKey(req.headers.get("x-access-key"));
+  if (!who) return Response.json({ error: "Invalid access key" }, { status: 401 });
+  trace.info("access", { who });
   const encoder = new TextEncoder();
   const abort = new AbortController();
   const { signal } = abort;

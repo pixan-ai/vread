@@ -29,3 +29,12 @@ test("README tells how a Vercel deploy gets its keys and what previews lack", ()
   assert.match(readme, /Redeploy/);
   assert.match(readme, /Preview deployments have no keys/);
 });
+
+// Conversions need a personal access key now: the docs must say so, not "no auth".
+for (const file of ["README.md", "CLAUDE.md", "public/llm.txt"]) {
+  test(`${file} says a conversion needs a personal access key`, () => {
+    const doc = read(file);
+    assert.match(doc, /ACCESS_KEYS|access key/);
+    assert.doesNotMatch(doc, /no auth(entication)?\b/i);
+  });
+}

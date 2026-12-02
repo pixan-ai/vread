@@ -32,7 +32,7 @@ vread.me takes a URL or uploaded PDF, extracts the text content, processes it fo
 ## Technical details
 
 - Built with Next.js 15 (App Router), TypeScript, Tailwind CSS 4.
-- Single app, no microservices, no database, no authentication.
+- Single app, no microservices, no database, no accounts. Each conversion spends real credit, so it needs a personal access key; ask alfredo@pixan.ai for one.
 - All external API calls (Claude, ElevenLabs) use native fetch — no SDKs.
 - Audio player uses the Web Audio API: each chunk is decoded and played back to back with no gaps, with play/pause, seeking across chunks, playback speed and MP3 download.
 - Monochrome black-and-white design with Inter font.
@@ -41,7 +41,7 @@ vread.me takes a URL or uploaded PDF, extracts the text content, processes it fo
 
 ## API
 
-The only API endpoint is `POST /api/convert`.
+The only API endpoint is `POST /api/convert`. It needs a personal access key in the `x-access-key` header; without one it answers 401.
 
 Accepts either:
 - JSON body: `{ "url": "https://..." }`

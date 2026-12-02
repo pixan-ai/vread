@@ -4,6 +4,14 @@ All notable changes to vread are documented here.
 
 ## 2026-12-02
 
+### Added
+
+- Personal access keys. Each conversion spends real Claude and ElevenLabs credit, so `/api/convert`
+  and `/api/balance` now need a key in the `x-access-key` header. Keys live in `ACCESS_KEYS` in Vercel
+  (`name:key,name:key`, 16 characters or more), one per person, so one can be removed without touching
+  the others. Without `ACCESS_KEYS` nobody gets in. The page asks for the key, keeps it in that browser
+  once it works, and says to ask alfredo@pixan.ai for one. The log records the name, never the key.
+
 ### Changed
 
 - vread moved from Railway to Vercel ([#2](https://github.com/pixan-ai/vread/pull/2)). Railway cost too

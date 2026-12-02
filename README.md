@@ -19,7 +19,7 @@ Audio chunks stream to the browser via SSE as they're ready. The user starts lis
 
 ## Architecture
 
-One Next.js app. No microservices, no database, no auth.
+One Next.js app. No microservices, no database, no accounts. Each conversion spends real Claude and ElevenLabs credit, so the API asks for a personal access key (see Access keys below).
 
 ```
 vread/
@@ -27,12 +27,14 @@ vread/
 │   ├── page.tsx                ← Landing page
 │   ├── read/page.tsx           ← Conversion UI + audio player
 │   ├── api/convert/route.ts    ← Pipeline: extract → Claude → ElevenLabs → SSE
+│   ├── api/balance/route.ts    ← ElevenLabs usage, for key holders
 │   ├── labV1/page.tsx          ← Animation experiment: particle text morph
 │   ├── labV2/page.tsx          ← Animation experiment: word consumption
 │   ├── layout.tsx              ← Root layout (Inter font, B&W theme)
 │   └── globals.css             ← Minimal styles + range input
 ├── lib/
 │   ├── extract.ts              ← Text extraction (PDF, Google Docs, web)
+│   ├── access.ts               ← Personal access keys (ACCESS_KEYS)
 │   └── pdf-parse.d.ts          ← Type declaration for pdf-parse
 ├── package.json
 ├── next.config.ts
@@ -133,11 +135,25 @@ Monochrome black and white. Inter font. Mobile-first with 44px minimum touch tar
 ```
 ANTHROPIC_API_KEY=       # Required
 ELEVENLABS_API_KEY=      # Required
+ACCESS_KEYS=             # Required: one key per person, "name:key,name:key"
 ELEVENLABS_VOICE_ID=     # Optional (defaults to x5IDPSl4ZUbhosMmVFTk)
 CLAUDE_MODEL=            # Optional (defaults to claude-sonnet-5-5)
 CLAUDE_EFFORT=           # Optional (low by default)
 MAX_CHARS=               # Optional (20000 by default)
 ```
+
+## Access keys
+
+`/api/convert` and `/api/balance` answer 401 unless the request carries a valid key in the
+`x-access-key` header. The page asks for it and keeps it in that browser once it works.
+
+- **One key per person**, in `ACCESS_KEYS` as `name:key,name:key`. Removing a pair takes that person's
+  access away without changing anyone else's key.
+- **Keys of 16 characters or more**, random. A shorter one never counts; a name or a whole `name:key`
+  pair is never a key.
+- **Without `ACCESS_KEYS` nobody gets in.**
+- The log records the name of who converted, never the key.
+- People ask for a key at alfredo@pixan.ai.
 
 ## Development
 
